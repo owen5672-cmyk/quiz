@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>body{margin:0}</style>
+<title>Workout Starter Quiz</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700&family=Inter:wght@400;600&display=swap">
+<style>
+/* Layout: one narrow column, one question at a time, then a plan sheet */
+:root{--bg:#f3f6f8;--card:#fff;--fg:#14212b;--muted:#53646f;--line:#cfd9df;--accent:#1558c0;--on:#fff;--tint:#e5eefc}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f171d;--card:#172229;--fg:#e8eef2;--muted:#9fb0ba;--line:#31424d;--accent:#7fb0ff;--on:#0b1620;--tint:#1d3050;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0f171d;--card:#172229;--fg:#e8eef2;--muted:#9fb0ba;--line:#31424d;--accent:#7fb0ff;--on:#0b1620;--tint:#1d3050;color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font:16px/1.55 Inter,system-ui,sans-serif}
+main{max-width:620px;margin:auto;padding-block:32px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1,h2,h3{font-family:'Barlow Condensed','Arial Narrow',sans-serif;line-height:1.1;margin:0 0 8px;text-wrap:balance}
+h1{font-size:2.6rem}h2{font-size:1.9rem}h3{font-size:1.4rem}
+p{margin:0 0 12px}.muted{color:var(--muted)}
+.bar{height:8px;background:var(--line);border-radius:4px;margin:20px 0}.bar i{display:block;height:100%;background:var(--accent);border-radius:4px}
+.opts{display:grid;gap:10px;margin:16px 0}
+button{font:inherit;cursor:pointer;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--fg);padding:13px 16px;text-align:left}
+button:hover{border-color:var(--accent)}button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+button[aria-pressed="true"]{background:var(--tint);border-color:var(--accent);font-weight:600}
+.primary{background:var(--accent);color:var(--on);border-color:var(--accent);font-weight:600}
+button:disabled{opacity:.45;cursor:default}
+.nav{display:flex;justify-content:space-between;gap:12px}
+section{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:18px;margin:14px 0}
+ul,ol{padding-left:20px;margin:0}li{margin-bottom:8px}
+.note{border:2px solid var(--accent);background:var(--tint)}
+</style>
+<main>
+<h1>How should you start working out?</h1>
+<p class="muted">Answer a few quick questions to get a starter plan that fits your space, gear and schedule.</p>
+<div id="app" aria-live="polite"></div>
+</main>
+<script>
+const Q=[
+{k:'place',t:'Where can you work out?',o:[['gym','I have access to a gym'],['home','At home, and I have some equipment'],['none','At home or outside, with no equipment']]},
+{k:'gear',t:'What equipment do you have?',h:'Pick all that apply.',multi:1,show:a=>a.place=='home',o:[['db','Dumbbells'],['kb','Kettlebell'],['band','Resistance bands (with a door anchor or sturdy anchor point)'],['bar','Pull-up bar'],['cardio','Cardio machine (bike, treadmill, rower)'],['other','None of these']]},
+{k:'exp',t:'How much have you worked out before?',o:[['new','Never, or hardly at all'],['back','I used to, and I’m getting back into it'],['some','I work out now but want a plan']]},
+{k:'goal',t:'What is your main goal?',o:[['strong','Get stronger or build muscle'],['cardio','Improve stamina'],['health','Feel healthier and build a habit']]},
+{k:'days',t:'How many days a week can you realistically do?',o:[[2,'2 days'],[3,'3 days'],[4,'4 or more days']]},
+{k:'time',t:'How long can each workout be?',o:[['short','About 20 minutes'],['mid','30 to 45 minutes'],['long','About an hour']]},
+{k:'health',t:'Do any of these apply to you?',h:'A heart, lung, kidney or blood sugar condition; chest pain, fainting or unusual breathlessness; an injury; pregnancy or recent birth; or a doctor has told you to limit exercise.',o:[['yes','Yes, or I’m not sure'],['no','No']]}
+];
+let a={},i=0;
+const app=document.getElementById('app');
+const list=()=>Q.filter(q=>!q.show||q.show(a));
+function el(tag,text,cls){const e=document.createElement(tag);if(text)e.textContent=text;if(cls)e.className=cls;return e}
+function render(){
+ const qs=list();app.innerHTML='';
+ if(i>=qs.length)return result();
+ const q=qs[i];
+ const bar=el('div','','bar'),f=el('i');f.style.width=(i/qs.length*100)+'%';bar.append(f);
+ app.append(bar,el('p',`Question ${i+1} of ${qs.length}`,'muted'),el('h2',q.t));
+ if(q.h)app.append(el('p',q.h));
+ const box=el('div','','opts');
+ q.o.forEach(([v,label])=>{const b=el('button',label);b.type='button';
+  b.setAttribute('aria-pressed',q.multi?(a[q.k]||[]).includes(v):a[q.k]===v);
+  b.onclick=()=>{if(q.multi){let s=a[q.k]||[];if(s.includes(v))s=s.filter(x=>x!=v);else s=v=='other'?[v]:[...s.filter(x=>x!='other'),v];a[q.k]=s}else a[q.k]=v;render()};
+  box.append(b)});
+ const nav=el('div','','nav'),back=el('button','Back'),next=el('button',i==qs.length-1?'See my plan':'Next','primary');
+ back.disabled=!i;back.onclick=()=>{i--;render()};
+ next.disabled=!(q.multi?(a[q.k]||[]).length:a[q.k]!==undefined);next.onclick=()=>{i++;render()};
+ nav.append(back,next);app.append(box,nav);
+}
+function moves(){
+ if(a.place=='gym')return{A:['Leg press','Machine chest press','Seated cable row','Dumbbell Romanian deadlift','Plank'],B:['Goblet squat to a bench','Dumbbell shoulder press','Lat pulldown','Glute bridge','Dead bug']};
+ const g=a.place=='home'?a.gear:[],has=x=>g.includes(x),weight=has('db')?'Dumbbell':has('kb')?'Kettlebell':'';
+ const row=weight?(has('db')?'One-arm dumbbell row':'One-arm kettlebell row'):has('band')?'Band row':'Backpack row (load it with books)';
+ return{A:[weight?'Goblet squat':'Squat to a chair','Incline push-up (hands on a counter or sturdy surface)',row,weight?weight+' Romanian deadlift':'Glute bridge','Plank'],
+ B:[weight?weight+' reverse lunge':'Reverse lunge (hold a wall if needed)',weight?weight+' overhead press':has('band')?'Band overhead press':'Wall push-up, slow tempo',has('bar')?'Dead hang, working up to slow lowering pull-ups':has('band')?'Band pull-apart':row,weight?'Weighted glute bridge':'Single-leg glute bridge (use both legs if too hard)','Dead bug']};
+}
+function card(title,items,tag='ul',cls=''){const s=el('section','',cls);s.append(el('h3',title));const u=el(tag);items.forEach(t=>u.append(el('li',t)));s.append(u);app.append(s)}
+function result(){
+ const m=moves(),days=a.days,short=a.time=='short';
+ let strength=a.goal=='strong'?Math.min(days,a.exp=='some'?4:3):2;
+ if(a.goal=='health'&&days>2)strength=2;
+ const cardioDays=days-strength;
+ const sets=a.exp=='some'&&!short?'3 sets':a.exp=='new'||short?'2 sets':'2 to 3 sets';
+ const place={gym:'Gym',home:'Home gear',none:'No equipment'}[a.place];
+ app.append(el('h2',`Your plan: ${place}, ${days}${days==4?'+':''} days a week`));
+ if(a.health=='yes')card('Check in first',['Talk to a doctor or other qualified health professional before starting this plan. Ask which activities and effort levels are right for you.'],'ul','note');
+ const week=[`${strength} strength days: alternate Workout A and Workout B, and avoid doing all of them back to back where you can.`];
+ if(cardioDays)week.push(`${cardioDays} cardio day${cardioDays>1?'s':''}.`);
+ else week.push(a.goal=='cardio'?'Finish each strength day with 10 minutes of cardio if time allows, or add short walks on other days.':'Add walks on other days when you can.');
+ if(days==4)week.push('Keep at least one full rest day each week.');
+ card('Your week',week);
+ const reps=`Do ${sets} of each, 8 to 12 reps (per side for one-sided moves). For planks and hangs, hold for as long as you can with good form, up to 30 seconds. Rest 1 to 2 minutes between sets.`;
+ const n=short?4:5;
+ ['A','B'].forEach(k=>card('Workout '+k,m[k].slice(0,n),'ol'));
+ card('How to do them',['Warm up for 5 minutes with easy movement.',reps,'Finish each set feeling you could do 2 or 3 more good reps.',short?'In 20 minutes, move between two exercises in turn to save time. It’s fine to do 1 set on busy days.':a.time=='long'?'You don’t need to fill the whole hour. Use extra time for rest, practice and easy cardio.':'Stop when the sets are done, even if you have time left.']);
+ const how=a.place=='gym'?'a bike, treadmill or elliptical':a.place=='home'&&a.gear.includes('cardio')?'your cardio machine':'brisk walking, cycling or dancing';
+ card('Cardio',[`Try ${how}. Go at a pace where you can talk but not sing.`,`Start with ${a.exp=='some'?'25 to 30':'10 to 20'} minutes and build up gradually.`,'A common long-term target for adults is 150 minutes of moderate activity a week, plus 2 days of strength work.']);
+ const tips=['When all sets reach 12 reps with good form, make the move a little harder: add some weight, use a stronger band or slow it down.'];
+ if(a.exp!='some')tips.unshift('Take the first 2 weeks easy. The goal is to learn the moves and show up.');
+ if(a.place=='gym')tips.push('Ask gym staff to show you how to set up each machine.');
+ else tips.push('Check that chairs, anchors, bars and bags are sturdy before putting weight on them.');
+ tips.push('Stop and get medical help for chest pain, fainting or severe breathlessness. Stop any move that causes sharp pain.');
+ card('Getting started',tips);
+ const r=el('button','Retake the quiz','primary');r.onclick=()=>{a={};i=0;render();scrollTo(0,0)};app.append(r);
+}
+render();
+</script>
